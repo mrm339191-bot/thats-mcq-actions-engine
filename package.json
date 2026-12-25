@@ -1,0 +1,16 @@
+{
+  "name": "thats-mcq-actions-engine",
+  "version": "2.0.0",
+  "description": "Medical Infographic Poster, Mindmap/DDx, Anki APKG, and Podcast TTS Rendering Engine for Thats MCQ Bot",
+  "type": "module",
+  "private": false,
+  "scripts": {
+    "render": "node scripts/runner.mjs",
+    "test": "node tests/smoke-test.mjs"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.8",
+    "mermaid": "^11.4.1",
+    "playwright": "^1.51.0"
+  }
+}

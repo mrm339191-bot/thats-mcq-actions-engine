@@ -51,10 +51,14 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install Node dependencies & Playwright Chromium
+      - name: Install Node dependencies & Playwright Chromium (when needed)
+        env:
+          CURRENT_TASK: ${{ inputs.task_type || github.event.client_payload.task_type }}
         run: |
           npm install --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          if [ "$CURRENT_TASK" = "poster" ] || [ "$CURRENT_TASK" = "mindmap" ]; then
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Install Python dependencies (genanki & edge-tts)
         run: |

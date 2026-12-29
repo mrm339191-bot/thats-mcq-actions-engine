@@ -96,6 +96,10 @@ async function run() {
     }
     console.log(JSON.stringify({ ok: true, job_id: jobId, task_type: taskType, bytes: fileBytes.byteLength }));
   } catch (err) {
+    if (/HTTP 409\b|job_cancelled/i.test(String(err?.message || ""))) {
+      console.log(JSON.stringify({ ok: true, skipped: "job_cancelled", job_id: jobId, task_type: taskType }));
+      return;
+    }
     console.error(JSON.stringify({ ok: false, job_id: jobId, task_type: taskType, error: err?.message || "render_failed" }));
     try {
       await postJson(

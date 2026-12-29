@@ -1,7 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { formatBilingualMedicalText } from "./poster-template.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -29,70 +28,69 @@ async function loadMermaidInline() {
 }
 
 export function buildMindmapHtml(payload = {}, { mermaidInlineCode = "" } = {}) {
-  const title = payload.title || "مخطط التشخيص التفريقي والخريطة الذهنية الطبية";
-  const subtitle = payload.subtitle || "Differential Diagnosis & Clinical Decision Tree";
+  const title = payload.title || "Differential Diagnosis & Clinical Decision Algorithm";
+  const subtitle = payload.subtitle || "High-Yield USMLE & Clinical Diagnostic Mindmap";
   const mermaidCode = typeof payload.mermaid_code === "string" && payload.mermaid_code.trim()
     ? payload.mermaid_code.trim()
     : "";
   const branches = Array.isArray(payload.branches) ? payload.branches : [];
 
   return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans:wght@500;600;700&family=Noto+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=IBM+Plex+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      width: 1500px;
-      background: #F1F5F9;
-      padding: 28px;
-      font-family: "Cairo", "Noto Sans Arabic", "IBM Plex Sans", sans-serif;
+      width: 1480px;
+      background: #F8FAFC;
+      padding: 20px;
+      font-family: "Inter", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
       color: #0F172A;
     }
     .canvas-card {
       background: #FFFFFF;
-      border-radius: 22px;
-      border: 2px solid #CBD5E1;
+      border-radius: 20px;
+      border: 2.2px solid #1E3A8A;
       overflow: hidden;
-      box-shadow: 0 14px 32px rgba(11, 31, 58, 0.08);
+      box-shadow: 0 10px 28px rgba(11, 31, 58, 0.10);
     }
     .header {
-      background: linear-gradient(135deg, #071529, #0B1F3A, #0E7490);
+      background: linear-gradient(135deg, #071B4B, #0D2D6E, #0E7490);
       color: #FFFFFF;
-      padding: 26px 36px;
-      border-bottom: 5px solid #06B6D4;
+      padding: 22px 32px;
+      border-bottom: 4px solid #FACC15;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
-    .header h1 { font-size: 30px; font-weight: 800; }
-    .header p { font-size: 16px; color: #BAE6FD; font-family: "IBM Plex Sans", sans-serif; }
+    .header h1 { font-size: 29px; font-weight: 900; letter-spacing: -0.01em; }
+    .header p { font-size: 15px; color: #BAE6FD; margin-top: 3px; font-weight: 600; }
     .badge {
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
       padding: 8px 16px;
-      border-radius: 12px;
-      font-family: "IBM Plex Sans", sans-serif;
-      font-size: 14px;
-      color: #67E8F9;
-      font-weight: 700;
+      border-radius: 999px;
+      font-size: 13.5px;
+      color: #FACC15;
+      font-weight: 800;
     }
     .diagram-area {
-      padding: 32px;
+      padding: 26px 28px;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 22px;
       align-items: center;
     }
     .mermaid-box {
       width: 100%;
       background: #F8FAFC;
-      border: 1.5px solid #E2E8F0;
+      border: 1.8px solid #CBD5E1;
       border-radius: 16px;
-      padding: 24px;
+      padding: 22px;
       display: flex;
       justify-content: center;
       direction: ltr;
@@ -100,37 +98,40 @@ export function buildMindmapHtml(payload = {}, { mermaidInlineCode = "" } = {}) 
     .branches-grid {
       width: 100%;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
     }
     .branch-card {
-      background: #FFFFFF;
-      border: 1.5px solid #CBD5E1;
-      border-top: 5px solid #0E7490;
+      background: #F8FAFC;
+      border: 1.8px solid #CBD5E1;
+      border-top: 6px solid #0E4D8A;
       border-radius: 14px;
-      padding: 16px 18px;
+      padding: 15px 18px;
     }
-    .branch-card:nth-child(2n) { border-top-color: #0B1F3A; }
-    .branch-card:nth-child(3n) { border-top-color: #BE123C; }
-    .branch-title { font-size: 18px; font-weight: 800; color: #0B1F3A; margin-bottom: 8px; }
-    .branch-items { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
-    .branch-items li { padding-right: 16px; position: relative; }
+    .branch-card:nth-child(2n) { border-top-color: #0F5E36; background: #F2FBF5; }
+    .branch-card:nth-child(3n) { border-top-color: #411E72; background: #F7F4FC; }
+    .branch-card:nth-child(4n) { border-top-color: #BE123C; background: #FFF5F7; }
+    .branch-title { font-size: 17.5px; font-weight: 800; color: #0B1F3A; margin-bottom: 8px; }
+    .branch-items { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; font-weight: 600; }
+    .branch-items li { padding-left: 16px; position: relative; line-height: 1.35; }
     .branch-items li::before {
-      content: "•";
+      content: "";
       position: absolute;
-      right: 0;
-      color: #0E7490;
-      font-weight: 900;
+      left: 1px;
+      top: 6px;
+      width: 7.5px;
+      height: 7.5px;
+      border-radius: 50%;
+      background: #DC2626;
     }
-    .ltr-run { direction: ltr; unicode-bidi: isolate; font-family: "IBM Plex Sans", sans-serif; font-weight: 600; color: #13315C; }
     .footer {
-      background: #071529;
-      color: #94A3B8;
-      padding: 14px 32px;
-      font-size: 13.5px;
+      background: #071B4B;
+      color: #CBD5E1;
+      padding: 12px 28px;
+      font-size: 13px;
+      font-weight: 700;
       display: flex;
       justify-content: space-between;
-      font-family: "IBM Plex Sans", sans-serif;
     }
   </style>
 </head>
@@ -138,10 +139,10 @@ export function buildMindmapHtml(payload = {}, { mermaidInlineCode = "" } = {}) 
   <div class="canvas-card">
     <header class="header">
       <div>
-        <h1>${formatBilingualMedicalText(title)}</h1>
+        <h1>${escapeHtml(title)}</h1>
         <p>${escapeHtml(subtitle)}</p>
       </div>
-      <div class="badge">@Thatsmcqbot • DDx &amp; Mindmap</div>
+      <div class="badge">@Thatsmcqbot • DDx &amp; Clinical Tree</div>
     </header>
     <main class="diagram-area">
       ${
@@ -155,9 +156,9 @@ export function buildMindmapHtml(payload = {}, { mermaidInlineCode = "" } = {}) 
               ${branches
                 .map(
                   (b) => `<div class="branch-card">
-                    <div class="branch-title">${formatBilingualMedicalText(b.heading || b.title)}</div>
+                    <div class="branch-title">${escapeHtml(b.heading || b.title || "Category")}</div>
                     <ul class="branch-items">
-                      ${(Array.isArray(b.points) ? b.points : []).map((pt) => `<li>${formatBilingualMedicalText(pt)}</li>`).join("")}
+                      ${(Array.isArray(b.points) ? b.points : []).map((pt) => `<li>${escapeHtml(pt)}</li>`).join("")}
                     </ul>
                   </div>`
                 )
@@ -167,8 +168,8 @@ export function buildMindmapHtml(payload = {}, { mermaidInlineCode = "" } = {}) 
       }
     </main>
     <footer class="footer">
-      <span>Clinical Algorithm &amp; Mindmap Engine</span>
-      <span>That's MCQ Medical Bot</span>
+      <span>High-Yield Differential Diagnosis &amp; Clinical Decision Tree</span>
+      <span>@Thatsmcqbot Medical Suite</span>
     </footer>
   </div>
   <script>${mermaidInlineCode}</script>
@@ -183,18 +184,18 @@ export function buildMindmapHtml(payload = {}, { mermaidInlineCode = "" } = {}) 
             themeVariables: {
               primaryColor: "#EFF6FF",
               primaryTextColor: "#0B1F3A",
-              primaryBorderColor: "#0E7490",
+              primaryBorderColor: "#0E4D8A",
               lineColor: "#0B1F3A",
               secondaryColor: "#ECFDF5",
               tertiaryColor: "#FFF1F2",
-              fontFamily: "Cairo, Noto Sans Arabic, IBM Plex Sans, sans-serif",
+              fontFamily: "Inter, IBM Plex Sans, sans-serif",
               fontSize: "15px"
             }
           });
           await mermaid.run({ querySelector: ".mermaid" });
         }
       } catch (e) {
-        console.error("Mermaid fallback:", e);
+        console.error("Diagram fallback:", e);
       } finally {
         window.__MINDMAP_READY__ = true;
       }
@@ -213,7 +214,7 @@ export async function renderMindmapPng(payload, outputPath) {
   });
   try {
     const context = await browser.newContext({
-      viewport: { width: 1500, height: 1000 },
+      viewport: { width: 1480, height: 1000 },
       deviceScaleFactor: 2
     });
     const page = await context.newPage();

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Generates a natural-sounding Arabic + Medical English lecture audio podcast (.mp3)
-using Microsoft Neural voices via edge-tts (two-host clinical study dialogue).
+Generates a natural-sounding Medical English lecture audio podcast (.mp3)
+using neural voices (two-host USMLE / clinical board-review dialogue).
 """
 import asyncio
 import json
@@ -10,8 +10,8 @@ import sys
 import tempfile
 import edge_tts
 
-VOICE_HOST_A = "ar-EG-SalmaNeural"
-VOICE_HOST_B = "ar-EG-ShakirNeural"
+VOICE_HOST_A = "en-US-AvaMultilingualNeural"
+VOICE_HOST_B = "en-US-AndrewMultilingualNeural"
 
 
 async def synthesize_segment(text: str, voice: str, rate: str, out_file: str) -> None:
@@ -45,7 +45,7 @@ async def build_podcast(payload_path: str, output_path: str) -> None:
                 mp3_parts.append(part_path)
 
         if not mp3_parts:
-            raise RuntimeError("edge-tts produced no audio segments")
+            raise RuntimeError("TTS engine produced no audio segments")
 
         with open(output_path, "wb") as out_f:
             for part in mp3_parts:

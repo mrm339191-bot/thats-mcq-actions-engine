@@ -6,62 +6,94 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { buildMedicalPosterHtml, formatBilingualMedicalText } from "../src/poster-template.mjs";
 import { buildMindmapHtml } from "../src/render-mindmap.mjs";
-import { resolveOrganIcon } from "../src/bioicons.mjs";
+import { resolveOrganIcon, getLeftMechanismSvg, resolveRightOrganSvg } from "../src/bioicons.mjs";
 
 const execFileAsync = promisify(execFile);
 
 async function main() {
-  // 1. Bilingual RTL/LTR medical text isolation test
+  // 1. Bilingual LTR medical text helper compatibility
   const formatted = formatBilingualMedicalText("يُعالج المريض بـ IV Ceftriaxone 2g في حالات Meningitis الحادة");
   assert.ok(formatted.includes('dir="ltr"'), "English medical terms must be isolated in LTR spans");
   assert.ok(formatted.includes("IV Ceftriaxone 2g"), "Dosage and drug name preserved");
 
-  // 2. Bioicons anatomical SVG resolution test
+  // 2. Multi-shaded anatomical & mechanism SVG resolution test
   assert.equal(resolveOrganIcon("cardiology").labelEn, "Cardiology & Vascular");
   assert.equal(resolveOrganIcon("أمراض الكلى").labelEn, "Nephrology & Renal");
   assert.ok(resolveOrganIcon("pulmonology").svg.includes("<svg"), "Valid SVG returned");
+  assert.ok(getLeftMechanismSvg("pathway_block", "Ang I -> Ang II").includes("Ang I"), "Pathway block SVG labels rendered");
+  assert.ok(getLeftMechanismSvg("receptor_block", "AT1").includes("AT1"), "Receptor block SVG tag rendered");
+  assert.ok(resolveRightOrganSvg("bp_drop").includes("<svg"), "BP drop gauge SVG rendered");
 
-  // 3. Medical Poster HTML + Chart.js + Navy Header + Timeline test
-  const posterHtml = buildMedicalPosterHtml({
+  // 3. New 6-Family First-Aid / Osmosis Visual Study Chart test (photo-8.jpg architecture)
+  const chartHtml = buildMedicalPosterHtml({
+    title_main: "Antihypertensive Drugs",
+    title_highlight: "The 6 Major Families",
+    middle_col_title: "MOA",
+    right_col_title: "Key Keywords",
+    families: [
+      {
+        number: 1,
+        name: "Diuretics",
+        theme: "blue",
+        left_visual: "double_pills",
+        subgroups: [{ label: "A. Thiazides → [[-thiazide]]", items: "Hydrochlorothiazide" }],
+        moa_bullets: ["Block Na⁺/Cl⁻ reabsorption in Early DCT."],
+        keywords_bullets: ["HCTZ: Hypercalcemia, Gout, Sulfa allergy."],
+        right_organ: "kidneys"
+      },
+      {
+        number: 2,
+        name: "ACE Inhibitors",
+        tag_suffix: "-pril",
+        theme: "green",
+        left_visual: "pathway_block",
+        left_visual_label: "Ang I -> Ang II",
+        subgroups: [{ label: "Agents", items: "Captopril, Enalapril, Lisinopril" }],
+        moa_bullets: ["Block conversion of Ang I to Ang II + ↑ Bradykinin."],
+        keywords_bullets: ["Dry cough, Angioedema, Hyperkalemia."],
+        right_organ: "blood_vessel"
+      }
+    ],
+    bottom_pearl: "Pregnancy Safe HTN: Hydralazine, Methyldopa, Labetalol, Nifedipine",
+    summary_pills: ["ACEI: -pril", "ARB: -sartan"]
+  });
+  assert.ok(chartHtml.includes("#0B1F3A"), "Navy palette variable present");
+  assert.ok(chartHtml.includes("The 6 Major Families"), "Gold highlighted subtitle present");
+  assert.ok(chartHtml.includes('<mark class="hl">-thiazide</mark>'), "Yellow drug stem highlight present");
+  assert.ok(chartHtml.includes('<mark class="hdr-hl">-pril</mark>'), "Header suffix highlight badge present");
+  assert.ok(!/FLUX|Bioicons|Chart\.js|GitHub|Gemini|Cloudflare/i.test(chartHtml), "100% white-labeled visual chart");
+
+  // 4. Legacy Poster Payload backward-compatibility test
+  const legacyHtml = buildMedicalPosterHtml({
     organ_system: "cardiology",
-    title_ar: "متلازمة الشريان التاجي الحادة (STEMI)",
     title_en: "Acute ST-Elevation Myocardial Infarction",
-    specialty: "أمراض القلب والطوارئ",
     gold_standard: "Coronary Angiography",
     first_line: "Dual Antiplatelet + Primary PCI < 90 min",
-    pathophysiology: ["تمزق اللويحة العصيدية وتكون خثرة تغلق الشريان التاجي بالكامل"],
-    clinical_features: ["ألم صدري ضاغط يمتد للذراع الأيسر والفك مع تعرق غزير"],
-    red_flags: ["Cardiogenic Shock", "Ventricular Fibrillation"],
+    pathophysiology: ["Plaque rupture with occlusive coronary thrombus"],
+    clinical_features: ["Crushing substernal chest pain radiating to left arm"],
     chart: {
       type: "bar",
-      title: "حساسية الواسمات القلبية خلال 6 ساعات (%)",
-      labels: ["hs-Troponin I", "CK-MB", "Myoglobin"],
-      values: [96, 84, 78]
+      title: "Biomarker Sensitivity (%)",
+      labels: ["hs-Troponin I", "CK-MB"],
+      values: [96, 84]
     },
-    comparison_table: {
-      headers: ["الحالة", "تخطيط القلب ECG", "Troponin", "التدبير الفوري"],
-      rows: [
-        ["STEMI", "ST Elevation / New LBBB", "مرتفع جداً", "Primary PCI خلال 90 دقيقة"],
-        ["NSTEMI", "ST Depression / T Inversion", "مرتفع", "Anticoagulation + Early Invasive"]
-      ]
-    },
-    mnemonic: "MONA-BASH: Morphine, O2, Nitrates, Aspirin, Beta-blocker, ACEi, Statin, Heparin"
+    mnemonic: "MONA-BASH"
   });
-  assert.ok(posterHtml.includes("#0B1F3A"), "Navy academic header color present");
-  assert.ok(posterHtml.includes('id="medicalChart"'), "Chart.js canvas present");
-  assert.ok(posterHtml.includes("Coronary Angiography"), "Gold standard KPI present");
-  assert.ok(posterHtml.includes("MONA-BASH"), "Mnemonic footer present");
+  assert.ok(legacyHtml.includes('id="medicalChart"'), "Chart canvas preserved for legacy payloads");
+  assert.ok(legacyHtml.includes("Coronary Angiography"), "Gold standard rendered");
+  assert.ok(legacyHtml.includes("MONA-BASH"), "Mnemonic pearl rendered");
 
-  // 4. Mindmap / DDx HTML test
+  // 5. English Mindmap / DDx HTML test
   const mindmapHtml = buildMindmapHtml({
-    title: "التشخيص التفريقي لألم الصدر الحاد",
-    mermaid_code: 'flowchart TD\nA["Acute Chest Pain"] --> B["ECG in 10 min"]\nB --> C["ST Elevation: STEMI"]',
-    branches: [{ heading: "أسباب قلبية مهددة للحياة", points: ["ACS / STEMI", "Aortic Dissection", "Cardiac Tamponade"] }]
+    title: "Differential Diagnosis of Acute Chest Pain",
+    mermaid_code: 'flowchart TD\nA["Acute Chest Pain"] --> B["12-Lead ECG < 10 min"]\nB --> C["ST Elevation: STEMI"]',
+    branches: [{ heading: "Life-Threatening Causes", points: ["ACS / STEMI", "Aortic Dissection", "Pulmonary Embolism"] }]
   });
+  assert.ok(mindmapHtml.includes('lang="en" dir="ltr"'), "English LTR mindmap layout");
   assert.ok(mindmapHtml.includes('class="mermaid"'), "Mermaid diagram block present");
   assert.ok(mindmapHtml.includes("Aortic Dissection"), "DDx branch points present");
 
-  // 5. Python genanki .apkg generation test (if genanki installed)
+  // 6. Python genanki .apkg generation test
   try {
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "anki-smoke-"));
     const jsonFile = path.join(tmpDir, "cards.json");
@@ -72,10 +104,10 @@ async function main() {
         deck_title: "Cardiology High-Yield",
         cards: [
           {
-            front: "ما هو الفحص الذهبي لتشخيص Pulmonary Embolism في مريض مستقر؟",
+            front: "What is the gold-standard diagnostic test for Pulmonary Embolism in a hemodynamically stable patient?",
             back: "CT Pulmonary Angiography (CTPA)",
-            explanation: "يُظهر الخثرة مباشرة داخل الشرايين الرئوية بدقة تتجاوز 95%.",
-            mnemonic: "Stable PE -> CTPA | Unstable PE -> Bedside Echo",
+            explanation: "Directly visualizes intraluminal filling defects in pulmonary arteries with >95% sensitivity.",
+            mnemonic: "Stable PE -> CTPA | Unstable PE -> Bedside TEE/Echo",
             tags: ["Cardiology", "Pulmonology"]
           }
         ]
